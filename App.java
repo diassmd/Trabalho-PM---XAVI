@@ -1,9 +1,19 @@
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Scanner;
 
 public class App {
     static Scanner leitor = new Scanner(System.in);
-    
-    public void MostrarMenu() {
+    private final List<Voo> voos = new ArrayList<>();
+    private List<Rota> rotasDisponiveis = new ArrayList<>();
+    private Rota rotaSelecionada;
+
+    private void cabecalho() {
+        System.out.println("=== XAVI - Sistema de Vendas ===");
+    }
+
+    public int MostrarMenu() {
         cabecalho();
         System.out.println("1. Cadastrar Cliente");
         System.out.println("2. Gerar lista de rotas");
@@ -17,9 +27,69 @@ public class App {
     }
     void cadastrarCliente() {
     }
-    void gerarRotas() {
+    Rota gerarRotas() {
+        if (rotasDisponiveis.isEmpty()) {
+            for (Cidade origem : Rota.cidadesAtendidas()) {
+                for (Cidade destino : Rota.cidadesAtendidas()) {
+                    if (origem != destino) {
+                        rotasDisponiveis.add(Rota.criarRota(origem, destino));
+                    }
+                }
+            }
+        }
+
+        System.out.println("\nRotas disponíveis:");
+        for (int i = 0; i < rotasDisponiveis.size(); i++) {
+            Rota rota = rotasDisponiveis.get(i);
+            System.out.println((i + 1) + ". " + rota.getRotaCompleta()
+                    + " (código: " + rota.getCodigo() + ")");
+        }
+
+        int opcao;
+        
+            System.out.print("Escolha o número da rota: ");
+            opcao = Integer.parseInt(leitor.nextLine().trim());
+            if (opcao < 1 || opcao > rotasDisponiveis.size()) {
+                throw new IllegalArgumentException("Opção inválida. Escolha um número entre 1 e " + rotasDisponiveis.size() + ".");
+            } 
+                
+        rotaSelecionada = rotasDisponiveis.get(opcao - 1);
+        System.out.println("Rota selecionada: " + rotaSelecionada.getRotaCompleta());
+        return rotaSelecionada;
     }
+
     void cadastrarVoos() {
+        Rota rota = gerarRotas();
+
+        System.out.print("Data do voo (AAAA-MM-DD): ");
+        String dataInformada = leitor.nextLine().trim();
+        if (!dataInformada.matches("\\d{4}-\\d{2}-\\d{2}")) {
+            throw new IllegalArgumentException("Data inválida. Informe a data no formato AAAA-MM-DD.");
+        }
+        LocalDate data = LocalDate.parse(dataInformada);
+        if (data.isBefore(LocalDate.now())) {
+            throw new IllegalArgumentException("Não é possível cadastrar um voo para uma data passada.");
+        }
+
+        System.out.print("Preço base do voo: R$ ");
+        double preco = leitor.nextDouble();
+        leitor.nextLine(); 
+
+        if (preco <= 0) {
+            throw new IllegalArgumentException("Preço inválido. Informe um valor maior que zero.");
+        }
+
+        Voo voo = new Voo(rota, data, preco);
+        voos.add(voo);
+        System.out.println("Voo cadastrado com sucesso: " + voo);
+    }
+
+    public List<Voo> getVoos() {
+        return new ArrayList<>(voos);
+    }
+
+    public Rota getRotaSelecionada() {
+        return rotaSelecionada;
     }
     void procurarVoos() {
     }
