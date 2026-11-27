@@ -7,7 +7,7 @@ public class App {
     static Scanner leitor = new Scanner(System.in);
     private final List<Voo> voos = new ArrayList<>();
     private List<Rota> rotasDisponiveis = new ArrayList<>();
-    private Rota rotaSelecionada;
+ 
 
     private void cabecalho() {
         System.out.println("=== XAVI - Sistema de Vendas ===");
@@ -37,6 +37,8 @@ public class App {
                 }
             }
         }
+
+        Rota rotaSelecionada;
 
         System.out.println("\nRotas disponíveis:");
         for (int i = 0; i < rotasDisponiveis.size(); i++) {
@@ -84,13 +86,6 @@ public class App {
         System.out.println("Voo cadastrado com sucesso: " + voo);
     }
 
-    public List<Voo> getVoos() {
-        return new ArrayList<>(voos);
-    }
-
-    public Rota getRotaSelecionada() {
-        return rotaSelecionada;
-    }
     void procurarVoos() {
     }
     void criarBilhete() {
