@@ -84,6 +84,65 @@ public class App {
     }
 
     void procurarVoos() {
+        if (voos.isEmpty()) {
+            System.out.println("Nenhum voo cadastrado.");
+            return;
+        }
+
+        List<Cidade> cidades = Rota.cidadesAtendidas();
+
+        System.out.println("\nCidades atendidas:");
+
+        for (int i = 0; i < cidades.size(); i++) {
+            System.out.println((i + 1) + ". " + cidades.get(i).getNome());
+        }
+
+        System.out.print("Escolha a cidade de origem: ");
+        int origem = Integer.parseInt(leitor.nextLine());
+
+        System.out.print("Escolha a cidade de destino: ");
+        int destino = Integer.parseInt(leitor.nextLine());
+
+        if (origem < 1 || origem > cidades.size()
+                || destino < 1 || destino > cidades.size()) {
+            System.out.println("Cidade inválida.");
+            return;
+        }
+
+        if (origem == destino) {
+            System.out.println("Origem e destino devem ser diferentes.");
+            return;
+        }
+
+        Cidade cidadeOrigem = cidades.get(origem - 1);
+        Cidade cidadeDestino = cidades.get(destino - 1);
+
+        System.out.print("Data do voo (AAAA-MM-DD): ");
+        LocalDate data = LocalDate.parse(leitor.nextLine().trim());
+
+        if (data.isBefore(LocalDate.now())) {
+            System.out.println("Não é possível procurar voos em datas passadas.");
+            return;
+        }
+
+        boolean encontrado = false;
+
+        System.out.println("\nVoos disponíveis:");
+
+        for (Voo voo : voos) {
+            if (voo.getOrigem().equals(cidadeOrigem)
+                    && voo.getDestino().equals(cidadeDestino)
+                    && voo.getData().equals(data)
+                    && voo.temVagas()) {
+
+                System.out.println(voo);
+                encontrado = true;
+            }
+        }
+
+        if (!encontrado) {
+            System.out.println("Nenhum voo disponível para os critérios informados.");
+        }
     }
 
     void criarBilhete() {
@@ -93,5 +152,63 @@ public class App {
     }
 
     public static void main(String[] args) {
+        App app = new App();
+        int opcao = 0;
+
+        do {
+            try {
+                opcao = app.MostrarMenu();
+
+                switch (opcao) {
+                    case 1:
+                        app.cadastrarCliente();
+                        break;
+
+                    case 2:
+                        app.gerarRotas();
+                        break;
+
+                    case 4:
+                        app.cadastrarVoos();
+                        break;
+
+                    case 5:
+                        app.procurarVoos();
+                        break;
+
+                    case 6:
+                        app.criarBilhete();
+                        break;
+
+                    case 7:
+                        app.comprarBilhete();
+                        break;
+
+                    case 8:
+                        System.out.println("Encerrando o sistema...");
+                        break;
+
+                    default:
+                        System.out.println("Opção inválida.");
+                        break;
+                }
+
+            } catch (Exception e) {
+                System.out.println("Erro: " + e.getMessage());
+
+                if (!leitor.hasNextLine()) {
+                    break;
+                }
+
+                if (e instanceof java.util.InputMismatchException) {
+                    leitor.nextLine();
+                }
+            }
+
+            System.out.println();
+
+        } while (opcao != 8);
+
+        leitor.close();
     }
 }
