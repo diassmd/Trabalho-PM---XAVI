@@ -8,4 +8,4 @@ Sprint 3:
     5ª task: criar cadastrarVoos (Felipe); <br>
     6ª task: criar procurarVoos (Matheus);<br>
     7ª task: criar gerarBilhete (Thyago);<br>
-    8ª task: criar comprarBilhete (Kevin); <br>
+    8ª task: criar comprarBilhete (Kelvin); <br>

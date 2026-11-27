@@ -7,6 +7,9 @@ public class App {
     static Scanner leitor = new Scanner(System.in);
     private final List<Voo> voos = new ArrayList<>();
     private List<Rota> rotasDisponiveis = new ArrayList<>();
+    private final List<Cliente> clientes = new ArrayList<>();
+    private final List<Bilhete> bilhetesCriados = new ArrayList<>();
+    private final Agencia agencia = new Agencia();
 
     private void cabecalho() {
         System.out.println("=== XAVI - Sistema de Vendas ===");
@@ -90,6 +93,67 @@ public class App {
     }
 
     void comprarBilhete() {
+        if (clientes.isEmpty()) {
+            System.out.println("Nenhum cliente cadastrado. Cadastre um cliente primeiro.");
+            return;
+        }
+
+        System.out.println("\nClientes cadastrados:");
+        for (int i = 0; i < clientes.size(); i++) {
+            Cliente cliente = clientes.get(i);
+            System.out.println((i + 1) + ". " + cliente.getNome() + " " + cliente.getSobrenome()
+                    + " (registro: " + cliente.getNumeroRegistro() + ")");
+        }
+
+        System.out.print("Escolha o número do cliente: ");
+        int opcaoCliente = Integer.parseInt(leitor.nextLine().trim());
+        if (opcaoCliente < 1 || opcaoCliente > clientes.size()) {
+            System.out.println("Opção inválida. Escolha um número entre 1 e " + clientes.size() + ".");
+            return;
+        }
+        Cliente cliente = clientes.get(opcaoCliente - 1);
+
+        // Apenas bilhetes criados para este cliente e ainda não comprados.
+        List<Bilhete> bilhetesDoCliente = new ArrayList<>();
+        for (Bilhete bilhete : bilhetesCriados) {
+            if (bilhete.getCliente().equals(cliente)) {
+                bilhetesDoCliente.add(bilhete);
+            }
+        }
+
+        if (bilhetesDoCliente.isEmpty()) {
+            System.out.println("Nenhum bilhete pendente para " + cliente.getNome() + ". Crie um bilhete primeiro.");
+            return;
+        }
+
+        System.out.println("\nBilhetes disponíveis para compra:");
+        for (int i = 0; i < bilhetesDoCliente.size(); i++) {
+            System.out.println((i + 1) + ". " + bilhetesDoCliente.get(i));
+        }
+
+        System.out.print("Escolha o número do bilhete: ");
+        int opcaoBilhete = Integer.parseInt(leitor.nextLine().trim());
+        if (opcaoBilhete < 1 || opcaoBilhete > bilhetesDoCliente.size()) {
+            System.out.println("Opção inválida. Escolha um número entre 1 e " + bilhetesDoCliente.size() + ".");
+            return;
+        }
+        Bilhete bilhete = bilhetesDoCliente.get(opcaoBilhete - 1);
+
+        System.out.print("Confirmar compra por R$ " + bilhete.calcularPrecoVenda() + "? (S/N): ");
+        String confirmacao = leitor.nextLine().trim();
+        if (!confirmacao.equalsIgnoreCase("S")) {
+            System.out.println("Compra cancelada.");
+            return;
+        }
+
+        // Agencia valida vagas, reserva uma vaga em cada voo e registra no histórico do cliente.
+        if (agencia.venderBilhete(bilhete)) {
+            bilhetesCriados.remove(bilhete);
+            System.out.println("Compra realizada com sucesso: " + bilhete);
+            System.out.println(cliente);
+        } else {
+            System.out.println("Não foi possível concluir a compra: algum voo do bilhete está sem vagas.");
+        }
     }
 
     public static void main(String[] args) {
