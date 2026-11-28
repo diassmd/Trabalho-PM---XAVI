@@ -26,6 +26,21 @@ public class App {
     }
 
     void cadastrarCliente() {
+        String nome = lerTexto("Nome: ");
+        String sobrenome = lerTexto("Sobrenome: ");
+        int registro = lerInteiro("Número de registro: ");
+        if (nome.isBlank() || sobrenome.isBlank() || registro <= 0) {
+            saida.println("Dados inválidos.");
+            return;
+        }
+        for (Cliente cliente : clientes) {
+            if (cliente.getNumeroRegistro() == registro) {
+                saida.println("Já existe cliente com esse registro.");
+                return;
+            }
+        }
+        clientes.add(new Cliente(nome, sobrenome, registro));
+        saida.println("Cliente cadastrado.");
     }
 
     Rota gerarRotas() {
