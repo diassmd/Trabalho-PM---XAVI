@@ -6,7 +6,6 @@ import java.util.Scanner;
 
 public class App {
     static Scanner leitor = new Scanner(System.in);
-
     private final Agencia agencia = new Agencia();
     private final List<Cliente> clientes = new ArrayList<>();
     private final List<Voo> voos = new ArrayList<>();
