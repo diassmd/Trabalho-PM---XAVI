@@ -9,7 +9,6 @@ import java.util.Map;
 public class Cliente {
 
     private static int proximoRegistro = 1;
-
     private String nome;
     private String sobrenome;
     private int numeroRegistro;
