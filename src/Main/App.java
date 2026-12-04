@@ -26,7 +26,7 @@ public class App {
         System.out.println("6. Comprar bilhete");
         System.out.println("7. Sair");
         System.out.println("8. Gerar bilhetes aleatorios");
-        System.out.print("Selecione uma opção: ");
+        System.out.print("Selecione uma opção:");
         return Integer.parseInt(leitor.nextLine().trim());
     }
 
@@ -303,7 +303,7 @@ public class App {
 void gerarBilhetesAleatorios() {
 
     GeradorBilhetes gerador = new GeradorBilhetes();
-
+    
     bilhetesCriados.addAll(
             gerador.gerarBilhetes(clientes, voos));
 
@@ -337,7 +337,6 @@ void gerarBilhetesAleatorios() {
             }
         }
     }
-
     public static void main(String[] args) {
         new App().executar();
     }
