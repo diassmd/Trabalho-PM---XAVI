@@ -3,21 +3,26 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 
-public class Bilhete {
+public abstract class Bilhete {
 
-    private Cliente cliente;
-    private List<Voo> voos;
-    private LocalDate dataCompra;
+    private final Cliente cliente;
+    private final List<Voo> voos;
+    private final LocalDate dataCompra;
 
-    public Bilhete(Cliente cliente) {
+    protected Bilhete(Cliente cliente) {
         this(cliente, LocalDate.now());
     }
 
-    public Bilhete(Cliente cliente, LocalDate dataCompra) {
+    protected Bilhete(Cliente cliente, LocalDate dataCompra) {
         this.cliente = cliente;
         this.voos = new ArrayList<>();
         this.dataCompra = dataCompra;
     }
+
+    protected abstract int limiteDeVoos();
+
+    public abstract double calcularPrecoVenda();
+
 
     public LocalDate getDataCompra() {
         return dataCompra;
@@ -32,7 +37,7 @@ public class Bilhete {
     }
 
     public boolean adicionarVoo(Voo voo) {
-        if (voo == null) {
+        if (voo == null || voos.size() >= limiteDeVoos()) {
             return false;
         }
 
@@ -70,7 +75,7 @@ public class Bilhete {
         return voos.get(voos.size() - 1).getDestino();
     }
 
-    public double calcularPrecoVenda() {
+    protected double calcularPrecoComPrazo() {
         double total = 0.0;
         for (Voo voo : voos) {
             total += voo.getPrecoBase();
@@ -97,7 +102,7 @@ public class Bilhete {
 
     @Override
     public String toString() {
-        return "Bilhete: " + getOrigem().getNome() + " -> " + getDestino().getNome()
+        return getClass().getSimpleName() + ": " + getOrigem().getNome() + " -> " + getDestino().getNome()
                 + " | Voos: " + voos.size()
                 + " | Valor total: R$ " + calcularPrecoVenda();
     }

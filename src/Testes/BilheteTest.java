@@ -23,7 +23,7 @@ public class BilheteTest {
     }
 
     private Bilhete regular(int diasAntecedencia) {
-        Bilhete bilhete = new Bilhete(cliente, VIAGEM.minusDays(diasAntecedencia));
+        Bilhete bilhete = new BilheteRegular(cliente, VIAGEM.minusDays(diasAntecedencia));
         bilhete.adicionarVoo(bhFor);
         return bilhete;
     }
@@ -62,7 +62,7 @@ public class BilheteTest {
 
     @Test
     void bilheteVazioNaoTemAjuste() {
-        assertEquals(0.0, new Bilhete(cliente).calcularPrecoVenda(), 0.001);
+        assertEquals(0.0, new BilheteRegular(cliente).calcularPrecoVenda(), 0.001);
     }
 
     @Test

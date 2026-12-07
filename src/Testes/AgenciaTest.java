@@ -29,7 +29,7 @@ public class AgenciaTest {
     @Test
     void gerarBilheteRegularAplicaDescontoDePrazo() {
         Bilhete bilhete = agencia.gerarBilhete(cliente, doisVoos);
-        assertFalse(bilhete instanceof BilhetePromo);
+        assertTrue(bilhete instanceof BilheteRegular);
         assertEquals(800.0 * 0.92, bilhete.calcularPrecoVenda(), 0.001);
     }
 
