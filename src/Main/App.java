@@ -188,37 +188,50 @@ public class App {
         return clientes.get(opcao - 1);
     }
 
+   
     void criarBilhete() {
         Cliente cliente = escolherCliente();
+    
         if (cliente == null) {
             return;
         }
-
+    
         List<Voo> escolhidos = new ArrayList<>();
         List<Voo> candidatos = new ArrayList<>();
-
+    
         while (true) {
             candidatos.clear();
             for (Voo voo : voos) {
-                if (voo.temVagas() && !escolhidos.contains(voo)) {
+                if (!voo.temVagas() || escolhidos.contains(voo)) {
+                    continue;
+                }
+                if (escolhidos.isEmpty()) {
                     candidatos.add(voo);
+                } else {
+                    Voo ultimoVoo = escolhidos.get(escolhidos.size() - 1);
+                    boolean mesmaOrigem = voo.getOrigem().equals(ultimoVoo.getDestino());
+                    boolean dataCompativel =
+                            !voo.getData().isBefore(ultimoVoo.getData()) &&
+                            !voo.getData().isAfter(ultimoVoo.getData().plusDays(1));
+                    if (mesmaOrigem && dataCompativel) {
+                        candidatos.add(voo);
+                    }
                 }
             }
-
             if (candidatos.isEmpty()) {
                 System.out.println(escolhidos.isEmpty()
                         ? "Nenhum voo disponível. Cadastre voos primeiro."
-                        : "Não há mais voos disponíveis para adicionar.");
+                        : "Não há mais voos compatíveis disponíveis para adicionar.");
                 break;
             }
-
+    
             System.out.println("\nVoos disponíveis:");
             for (int i = 0; i < candidatos.size(); i++) {
                 Voo v = candidatos.get(i);
                 System.out.println((i + 1) + ". " + v.getOrigem().getNome() + " -> "
                         + v.getDestino().getNome() + " | " + v);
             }
-
+    
             System.out.print("Escolha o número do voo para adicionar (0 para finalizar): ");
             int opcao = Integer.parseInt(leitor.nextLine().trim());
             if (opcao == 0) {
@@ -228,29 +241,21 @@ public class App {
                 System.out.println("Opção inválida.");
                 continue;
             }
-
+    
             Voo escolhido = candidatos.get(opcao - 1);
-            List<Voo> tentativa = new ArrayList<>(escolhidos);
-            tentativa.add(escolhido);
-
-            if (agencia.gerarBilhete(cliente, tentativa) == null) {
-                System.out.println("Voo incompatível: a origem deve ser o destino do voo anterior "
-                        + "e a data deve ser a mesma ou o dia seguinte.");
-            } else {
-                escolhidos.add(escolhido);
-                System.out.println("Voo adicionado ao bilhete.");
-            }
+            escolhidos.add(escolhido);
+            System.out.println("Voo adicionado ao bilhete.");
         }
-
+    
         Bilhete bilhete = agencia.gerarBilhete(cliente, escolhidos);
         if (bilhete == null) {
             System.out.println("Nenhum bilhete foi criado.");
             return;
         }
-
         bilhetesCriados.add(bilhete);
         System.out.println("Bilhete criado com sucesso: " + bilhete);
     }
+
 
     void comprarBilhete() {
         Cliente cliente = escolherCliente();
