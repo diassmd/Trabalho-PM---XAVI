@@ -301,42 +301,6 @@ public class App {
         }
     }
 
-     public List gerenciadorVoos(){
-        List<Rota> lista = new List<Rota>;
-
-        Random random = new random;
-        int[] cidades = {13, 20, 50, 42, 35, 61};
-
-        for(int i = 0; i<50; i++){
-
-            int indice = random.nextInt(10)
-
-            if(indice < 8){
-
-        int primeiraCidade = cidades[random.nextInt(cidades.lenght)];
-        int segundaCidade = null;
-        while (segundaCidade == null || segundaCidade == primeiraCidade){
-        segundaCidade = cidades[random.nextInt(cidades.lenght)];
-        }
-
-        Rota novaRota = new Rota;
-        novaRota.criarRota(primeiraCidade, segundaCidade);
-
-        lista.add(novaRota);
-        
-        
-        }else{
-            Rota rotaVazia = new Rota;
-            lista.add(rotaVazia);
-        }
-
-        }
-
-        return lista;
-
-    }
-
-
     public void executar() {
         int opcao = 0;
         while (opcao != 7) {
