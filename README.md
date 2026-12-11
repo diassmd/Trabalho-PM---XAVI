@@ -39,25 +39,6 @@ O projeto foi desenvolvido de forma incremental ao longo de cinco sprints, conte
 4. **Sprint 4** — Implementação de geradores de voos e bilhetes, políticas de prazo e bilhetes promocionais;
 5. **Sprint 5** — Aplicação de políticas diferenciadas de desconto e geração de relatórios finais.
 
-## 🚀 Como Executar
-
-1. Clone o repositório:
-   ```bash
-   git clone https://github.com/<usuario>/XAVi.git
-   ```
-2. Acesse o diretório do projeto:
-   ```bash
-   cd XAVi
-   ```
-3. Compile os arquivos-fonte:
-   ```bash
-   javac src/**/*.java -d out
-   ```
-4. Execute a aplicação:
-   ```bash
-   java -cp out App
-   ```
-
 ## 👥 Equipe
 
 Projeto desenvolvido em grupo como parte das atividades avaliativas da disciplina de Programação Modular.
