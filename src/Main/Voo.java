@@ -5,12 +5,21 @@ public class Voo {
 
     private static final int CAPACIDADE = 150;
 
-    private Rota rota;
-    private LocalDate data;
-    private double precoBase;
+    private final Rota rota;
+    private final LocalDate data;
+    private final double precoBase;
     private int passageirosVendidos;
 
     public Voo(Rota rota, LocalDate data, double precoBase) {
+        if (rota == null) {
+            throw new IllegalArgumentException("Rota é obrigatória.");
+        }
+        if (data == null) {
+            throw new IllegalArgumentException("Data é obrigatória.");
+        }
+        if (precoBase <= 0) {
+            throw new IllegalArgumentException("Preço base deve ser maior que zero.");
+        }
         this.rota = rota;
         this.data = data;
         this.precoBase = precoBase;
@@ -90,7 +99,7 @@ public class Voo {
     public String toString() {
         return "Voo: " + getCodigo()
                 + " | Data: " + data
-                + " | Preco: R$ " + precoBase
+                + " | Preco: " + Moeda.formatar(precoBase)
                 + " | Vagas restantes: " + vagasRestantes();
     }
 }

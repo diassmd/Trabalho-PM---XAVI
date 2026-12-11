@@ -1,24 +1,23 @@
-
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 public class Cliente {
 
     private static int proximoRegistro = 1;
-    private String nome;
-    private String sobrenome;
-    private int numeroRegistro;
-    private List<Bilhete> historico;
-    private final IPerfil perfil;
 
+    private final String nome;
+    private final String sobrenome;
+    private final int numeroRegistro;
+    private final List<Bilhete> historico;
+    private final IPerfil perfil;
     private final Map<Integer, Integer> comprasPorAno = new HashMap<>();
 
     public Cliente(String nome, String sobrenome) {
-        this(nome, sobrenome, (cliente, dataCompra) -> 0.0);
+        this(nome, sobrenome, new ClienteRegular());
     }
 
     public Cliente(String nome, String sobrenome, IPerfil perfil) {
@@ -57,6 +56,10 @@ public class Cliente {
         return perfil;
     }
 
+    public String getNomePerfil() {
+        return perfil.getClass().getSimpleName();
+    }
+
     public int contarBilhetesPorAno(int ano) {
         return comprasPorAno.getOrDefault(ano, 0);
     }
@@ -70,16 +73,18 @@ public class Cliente {
     }
 
     public void adicionarBilhete(Bilhete bilhete) {
-        adicionarBilhete(bilhete, LocalDate.now());
-    }
-
-    public void adicionarBilhete(Bilhete bilhete, LocalDate dataCompra) {
-        if (bilhete != null && !historico.contains(bilhete)) {
-            Objects.requireNonNull(dataCompra, "Data de compra obrigatória.");
-
-            historico.add(bilhete);
-            comprasPorAno.merge(dataCompra.getYear(), 1, Integer::sum);
+        if (bilhete == null || historico.contains(bilhete)) {
+            return;
         }
+        if (!equals(bilhete.getCliente())) {
+            throw new IllegalArgumentException("O bilhete pertence a outro cliente.");
+        }
+
+        LocalDate dataCompra = bilhete.getDataCompra();
+        bilhete.fixarDescontoPerfil(calcularDesconto(dataCompra));
+
+        historico.add(bilhete);
+        comprasPorAno.merge(dataCompra.getYear(), 1, Integer::sum);
     }
 
     public double calcularTotalGasto() {
@@ -115,7 +120,8 @@ public class Cliente {
     public String toString() {
         return "Cliente: " + nome + " " + sobrenome
                 + " | Registro: " + numeroRegistro
+                + " | Perfil: " + getNomePerfil()
                 + " | Bilhetes: " + historico.size()
-                + " | Total gasto: R$ " + calcularTotalGasto();
+                + " | Total gasto: " + Moeda.formatar(calcularTotalGasto());
     }
 }

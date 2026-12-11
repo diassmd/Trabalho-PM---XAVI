@@ -1,36 +1,44 @@
 import java.time.DateTimeException;
 import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Scanner;
+import java.util.Set;
 
 public class App {
-    static Scanner leitor = new Scanner(System.in);
+
+    private static final int LIMITE_LISTAGEM = 20;
+
+    private final Scanner leitor;
     private final Agencia agencia = new Agencia();
+    private final GeradorVoos geradorVoos = new GeradorVoos();
+    private final GeradorBilhetes geradorBilhetes = new GeradorBilhetes();
     private final List<Cliente> clientes = new ArrayList<>();
     private final List<Voo> voos = new ArrayList<>();
     private final List<Bilhete> bilhetesCriados = new ArrayList<>();
     private final List<Rota> rotasDisponiveis = new ArrayList<>();
     private final Relatorios relatorios = new Relatorios(clientes);
 
-    private void cabecalho() {
-        System.out.println("\n=== XAVI - Sistema de Vendas ===");
+    public App(Scanner leitor) {
+        this.leitor = leitor;
     }
 
-    public int MostrarMenu() {
-        cabecalho();
-        System.out.println("1. Cadastrar Cliente");
+    public int mostrarMenu() {
+        System.out.println("\n=== XAVI - Sistema de Vendas ===");
+        System.out.println("1. Cadastrar cliente");
         System.out.println("2. Gerar lista de rotas");
-        System.out.println("3. Cadastrar voos");
-        System.out.println("4. Procurar voos");
-        System.out.println("5. Criar bilhete");
-        System.out.println("6. Comprar bilhete");
-        System.out.println("7. Sair");
-        System.out.println("8. Gerar bilhetes aleatorios");
+        System.out.println("3. Cadastrar voo");
+        System.out.println("4. Gerar voos automaticamente");
+        System.out.println("5. Procurar voos");
+        System.out.println("6. Criar bilhete");
+        System.out.println("7. Comprar bilhete");
+        System.out.println("8. Gerar bilhetes aleatórios");
         System.out.println("9. Relatórios");
-        System.out.print("Selecione uma opção:");
-        return Integer.parseInt(leitor.nextLine().trim());
+        System.out.println("0. Sair");
+        return lerInteiro("Selecione uma opção: ");
     }
 
     void cadastrarCliente() {
@@ -39,17 +47,24 @@ public class App {
         System.out.print("Sobrenome do cliente: ");
         String sobrenome = leitor.nextLine().trim();
 
-        try {
-            Cliente cliente = new Cliente(nome, sobrenome);
-            clientes.add(cliente);
-            System.out.println("Cliente cadastrado com sucesso: " + cliente);
-        } catch (IllegalArgumentException e) {
-            System.out.println("Erro ao cadastrar cliente: " + e.getMessage());
+        System.out.println("Perfil do cliente:");
+        System.out.println("1. Regular");
+        System.out.println("2. Funcionário");
+        System.out.println("3. Parente de primeiro grau de funcionário");
+        IPerfil perfil;
+        switch (lerInteiro("Escolha o perfil: ")) {
+            case 1 -> perfil = new ClienteRegular();
+            case 2 -> perfil = new Funcionario();
+            case 3 -> perfil = new Parente();
+            default -> throw new IllegalArgumentException("Perfil inválido.");
         }
+
+        Cliente cliente = new Cliente(nome, sobrenome, perfil);
+        clientes.add(cliente);
+        System.out.println("Cliente cadastrado com sucesso: " + cliente);
     }
 
-    // Gera (uma única vez) e lista todas as rotas possíveis.
-    void gerarRotas() {
+    private void garantirRotas() {
         if (rotasDisponiveis.isEmpty()) {
             for (Cidade origem : Rota.cidadesAtendidas()) {
                 for (Cidade destino : Rota.cidadesAtendidas()) {
@@ -59,7 +74,10 @@ public class App {
                 }
             }
         }
+    }
 
+    void gerarRotas() {
+        garantirRotas();
         System.out.println("\nRotas disponíveis:");
         for (int i = 0; i < rotasDisponiveis.size(); i++) {
             Rota rota = rotasDisponiveis.get(i);
@@ -68,30 +86,21 @@ public class App {
         }
     }
 
-    Rota escolherRota() {
+    private Rota escolherRota() {
         gerarRotas();
-
-        System.out.print("Escolha o número da rota: ");
-        int opcao = Integer.parseInt(leitor.nextLine().trim());
+        int opcao = lerInteiro("Escolha o número da rota: ");
         if (opcao < 1 || opcao > rotasDisponiveis.size()) {
             throw new IllegalArgumentException(
                     "Opção inválida. Escolha um número entre 1 e " + rotasDisponiveis.size() + ".");
         }
-
-        Rota rotaSelecionada = rotasDisponiveis.get(opcao - 1);
-        System.out.println("Rota selecionada: " + rotaSelecionada.getRotaCompleta());
-        return rotaSelecionada;
+        Rota rota = rotasDisponiveis.get(opcao - 1);
+        System.out.println("Rota selecionada: " + rota.getRotaCompleta());
+        return rota;
     }
 
     void cadastrarVoos() {
         Rota rota = escolherRota();
-
-        System.out.print("Data do voo (AAAA-MM-DD): ");
-        String dataInformada = leitor.nextLine().trim();
-        if (!dataInformada.matches("\\d{4}-\\d{2}-\\d{2}")) {
-            throw new IllegalArgumentException("Data inválida. Informe a data no formato AAAA-MM-DD.");
-        }
-        LocalDate data = LocalDate.parse(dataInformada);
+        LocalDate data = lerData("Data do voo (AAAA-MM-DD): ");
         if (data.isBefore(LocalDate.now())) {
             throw new IllegalArgumentException("Não é possível cadastrar um voo para uma data passada.");
         }
@@ -110,62 +119,73 @@ public class App {
         System.out.println("Voo cadastrado com sucesso: " + voo);
     }
 
+    void gerarVoosAutomaticamente() {
+        garantirRotas();
+        List<Voo> gerados = geradorVoos.gerarVoos(rotasDisponiveis, LocalDate.now());
+        Set<Voo> existentes = new HashSet<>(voos);
+        int adicionados = 0;
+        for (Voo voo : gerados) {
+            if (existentes.add(voo)) {
+                voos.add(voo);
+                adicionados++;
+            }
+        }
+        System.out.println(adicionados + " voos gerados para os próximos "
+                + GeradorVoos.DIAS_PERIODO + " dias em " + GeradorVoos.NUMERO_ROTAS + " rotas.");
+    }
+
+    private List<Voo> buscarVoos(Cidade origem, Cidade destino, LocalDate data) {
+        List<Voo> encontrados = new ArrayList<>();
+        for (Voo voo : voos) {
+            if (voo.getOrigem() == origem && voo.getDestino() == destino
+                    && voo.getData().equals(data) && voo.temVagas()) {
+                encontrados.add(voo);
+            }
+        }
+        return encontrados;
+    }
+
+    private List<Voo> buscarVoosCompativeis(Voo ultimo, List<Voo> jaEscolhidos) {
+        List<Voo> compativeis = new ArrayList<>();
+        for (Voo voo : voos) {
+            boolean mesmaOrigem = voo.getOrigem() == ultimo.getDestino();
+            boolean dataCompativel = voo.getData().equals(ultimo.getData())
+                    || voo.getData().equals(ultimo.getData().plusDays(1));
+            if (mesmaOrigem && dataCompativel && voo.temVagas() && !jaEscolhidos.contains(voo)) {
+                compativeis.add(voo);
+            }
+        }
+        compativeis.sort(Comparator.comparing(Voo::getData).thenComparing(Voo::getCodigo));
+        return compativeis;
+    }
+
     void procurarVoos() {
         if (voos.isEmpty()) {
             System.out.println("Nenhum voo cadastrado.");
             return;
         }
 
-        List<Cidade> cidades = Rota.cidadesAtendidas();
-
-        System.out.println("\nCidades atendidas:");
-        for (int i = 0; i < cidades.size(); i++) {
-            System.out.println((i + 1) + ". " + cidades.get(i).getNome());
-        }
-
-        System.out.print("Escolha a cidade de origem: ");
-        int origem = Integer.parseInt(leitor.nextLine().trim());
-
-        System.out.print("Escolha a cidade de destino: ");
-        int destino = Integer.parseInt(leitor.nextLine().trim());
-
-        if (origem < 1 || origem > cidades.size()
-                || destino < 1 || destino > cidades.size()) {
-            System.out.println("Cidade inválida.");
-            return;
-        }
-
+        Cidade origem = lerCidade("origem");
+        Cidade destino = lerCidade("destino");
         if (origem == destino) {
             System.out.println("Origem e destino devem ser diferentes.");
             return;
         }
 
-        Cidade cidadeOrigem = cidades.get(origem - 1);
-        Cidade cidadeDestino = cidades.get(destino - 1);
-
-        System.out.print("Data do voo (AAAA-MM-DD): ");
-        LocalDate data = LocalDate.parse(leitor.nextLine().trim());
-
+        LocalDate data = lerData("Data do voo (AAAA-MM-DD): ");
         if (data.isBefore(LocalDate.now())) {
             System.out.println("Não é possível procurar voos em datas passadas.");
             return;
         }
 
-        boolean encontrado = false;
-        System.out.println("\nVoos disponíveis:");
-
-        for (Voo voo : voos) {
-            if (voo.getOrigem().equals(cidadeOrigem)
-                    && voo.getDestino().equals(cidadeDestino)
-                    && voo.getData().equals(data)
-                    && voo.temVagas()) {
-                System.out.println(voo);
-                encontrado = true;
-            }
-        }
-
-        if (!encontrado) {
+        List<Voo> encontrados = buscarVoos(origem, destino, data);
+        if (encontrados.isEmpty()) {
             System.out.println("Nenhum voo disponível para os critérios informados.");
+            return;
+        }
+        System.out.println("\nVoos disponíveis:");
+        for (Voo voo : encontrados) {
+            System.out.println(voo);
         }
     }
 
@@ -179,11 +199,10 @@ public class App {
         for (int i = 0; i < clientes.size(); i++) {
             Cliente c = clientes.get(i);
             System.out.println((i + 1) + ". " + c.getNome() + " " + c.getSobrenome()
-                    + " (registro: " + c.getNumeroRegistro() + ")");
+                    + " (registro: " + c.getNumeroRegistro() + ", perfil: " + c.getNomePerfil() + ")");
         }
 
-        System.out.print("Escolha o número do cliente: ");
-        int opcao = Integer.parseInt(leitor.nextLine().trim());
+        int opcao = lerInteiro("Escolha o número do cliente: ");
         if (opcao < 1 || opcao > clientes.size()) {
             System.out.println("Opção inválida. Escolha um número entre 1 e " + clientes.size() + ".");
             return null;
@@ -191,67 +210,89 @@ public class App {
         return clientes.get(opcao - 1);
     }
 
-   
+    private Voo escolherVoo(List<Voo> opcoes, String mensagem) {
+        System.out.println("\nVoos disponíveis:");
+        for (int i = 0; i < opcoes.size(); i++) {
+            Voo voo = opcoes.get(i);
+            System.out.println((i + 1) + ". " + voo.getRota().getRotaCompleta() + " | " + voo);
+        }
+        int opcao = lerInteiro(mensagem);
+        if (opcao == 0) {
+            return null;
+        }
+        if (opcao < 1 || opcao > opcoes.size()) {
+            System.out.println("Opção inválida.");
+            return null;
+        }
+        return opcoes.get(opcao - 1);
+    }
+
     void criarBilhete() {
         Cliente cliente = escolherCliente();
-    
         if (cliente == null) {
             return;
         }
-    
+        if (voos.isEmpty()) {
+            System.out.println("Nenhum voo disponível. Cadastre ou gere voos primeiro.");
+            return;
+        }
+
+        System.out.println("Tipo de bilhete:");
+        System.out.println("1. Regular");
+        System.out.println("2. Promo (até 2 voos, 20% de desconto)");
+        int tipo = lerInteiro("Escolha o tipo: ");
+        Bilhete bilhete;
+        switch (tipo) {
+            case 1 -> bilhete = new BilheteRegular(cliente);
+            case 2 -> bilhete = new BilhetePromo(cliente);
+            default -> throw new IllegalArgumentException("Tipo de bilhete inválido.");
+        }
+
         List<Voo> escolhidos = new ArrayList<>();
-        List<Voo> candidatos = new ArrayList<>();
-    
+
+        Cidade origem = lerCidade("origem");
+        Cidade destino = lerCidade("destino");
+        if (origem == destino) {
+            System.out.println("Origem e destino devem ser diferentes.");
+            return;
+        }
+        LocalDate data = lerData("Data do voo (AAAA-MM-DD): ");
+        if (data.isBefore(LocalDate.now())) {
+            System.out.println("Não é possível criar bilhete com data passada.");
+            return;
+        }
+
+        List<Voo> candidatos = buscarVoos(origem, destino, data);
         while (true) {
-            candidatos.clear();
-            for (Voo voo : voos) {
-                if (!voo.temVagas() || escolhidos.contains(voo)) {
-                    continue;
-                }
-                if (escolhidos.isEmpty()) {
-                    candidatos.add(voo);
-                } else {
-                    Voo ultimoVoo = escolhidos.get(escolhidos.size() - 1);
-                    boolean mesmaOrigem = voo.getOrigem().equals(ultimoVoo.getDestino());
-                    boolean dataCompativel =
-                            !voo.getData().isBefore(ultimoVoo.getData()) &&
-                            !voo.getData().isAfter(ultimoVoo.getData().plusDays(1));
-                    if (mesmaOrigem && dataCompativel) {
-                        candidatos.add(voo);
-                    }
-                }
-            }
             if (candidatos.isEmpty()) {
                 System.out.println(escolhidos.isEmpty()
-                        ? "Nenhum voo disponível. Cadastre voos primeiro."
+                        ? "Nenhum voo disponível para os critérios informados."
                         : "Não há mais voos compatíveis disponíveis para adicionar.");
                 break;
             }
-    
-            System.out.println("\nVoos disponíveis:");
-            for (int i = 0; i < candidatos.size(); i++) {
-                Voo v = candidatos.get(i);
-                System.out.println((i + 1) + ". " + v.getOrigem().getNome() + " -> "
-                        + v.getDestino().getNome() + " | " + v);
-            }
-    
-            System.out.print("Escolha o número do voo para adicionar (0 para finalizar): ");
-            int opcao = Integer.parseInt(leitor.nextLine().trim());
-            if (opcao == 0) {
+
+            Voo escolhido = escolherVoo(candidatos, escolhidos.isEmpty()
+                    ? "Escolha o número do voo (0 para cancelar): "
+                    : "Escolha o número do voo para adicionar (0 para finalizar): ");
+            if (escolhido == null) {
                 break;
             }
-            if (opcao < 1 || opcao > candidatos.size()) {
-                System.out.println("Opção inválida.");
-                continue;
+
+            if (!bilhete.adicionarVoo(escolhido)) {
+                System.out.println("Não foi possível adicionar esse voo ao bilhete.");
+                break;
             }
-    
-            Voo escolhido = candidatos.get(opcao - 1);
             escolhidos.add(escolhido);
             System.out.println("Voo adicionado ao bilhete.");
+
+            if (!bilhete.aceitaMaisVoos()) {
+                System.out.println("Limite de voos do bilhete atingido.");
+                break;
+            }
+            candidatos = buscarVoosCompativeis(escolhido, escolhidos);
         }
-    
-        Bilhete bilhete = agencia.gerarBilhete(cliente, escolhidos);
-        if (bilhete == null) {
+
+        if (escolhidos.isEmpty()) {
             System.out.println("Nenhum bilhete foi criado.");
             return;
         }
@@ -259,14 +300,12 @@ public class App {
         System.out.println("Bilhete criado com sucesso: " + bilhete);
     }
 
-
     void comprarBilhete() {
         Cliente cliente = escolherCliente();
         if (cliente == null) {
             return;
         }
 
-        // Apenas bilhetes criados para este cliente e ainda não comprados.
         List<Bilhete> bilhetesDoCliente = new ArrayList<>();
         for (Bilhete bilhete : bilhetesCriados) {
             if (bilhete.getCliente().equals(cliente)) {
@@ -279,27 +318,33 @@ public class App {
             return;
         }
 
+        int exibidos = Math.min(LIMITE_LISTAGEM, bilhetesDoCliente.size());
         System.out.println("\nBilhetes disponíveis para compra:");
-        for (int i = 0; i < bilhetesDoCliente.size(); i++) {
+        for (int i = 0; i < exibidos; i++) {
             System.out.println((i + 1) + ". " + bilhetesDoCliente.get(i));
         }
+        if (exibidos < bilhetesDoCliente.size()) {
+            System.out.println("... e mais " + (bilhetesDoCliente.size() - exibidos) + " bilhete(s).");
+        }
 
-        System.out.print("Escolha o número do bilhete: ");
-        int opcaoBilhete = Integer.parseInt(leitor.nextLine().trim());
-        if (opcaoBilhete < 1 || opcaoBilhete > bilhetesDoCliente.size()) {
-            System.out.println("Opção inválida. Escolha um número entre 1 e " + bilhetesDoCliente.size() + ".");
+        int opcaoBilhete = lerInteiro("Escolha o número do bilhete: ");
+        if (opcaoBilhete < 1 || opcaoBilhete > exibidos) {
+            System.out.println("Opção inválida. Escolha um número entre 1 e " + exibidos + ".");
             return;
         }
         Bilhete bilhete = bilhetesDoCliente.get(opcaoBilhete - 1);
 
-        System.out.print("Confirmar compra por R$ " + bilhete.calcularPrecoVenda() + "? (S/N): ");
+        double desconto = bilhete.getDescontoPerfil();
+        if (desconto > 0) {
+            System.out.println("Desconto de perfil aplicado: " + Math.round(desconto * 100) + "%");
+        }
+        System.out.print("Confirmar compra por " + Moeda.formatar(bilhete.calcularPrecoVenda()) + "? (S/N): ");
         String confirmacao = leitor.nextLine().trim();
         if (!confirmacao.equalsIgnoreCase("S")) {
             System.out.println("Compra cancelada.");
             return;
         }
 
-        // Agencia valida vagas, reserva uma vaga em cada voo e registra no histórico do cliente.
         if (agencia.venderBilhete(bilhete)) {
             bilhetesCriados.remove(bilhete);
             System.out.println("Compra realizada com sucesso: " + bilhete);
@@ -308,66 +353,59 @@ public class App {
             System.out.println("Não foi possível concluir a compra: algum voo do bilhete está sem vagas.");
         }
     }
-void gerarBilhetesAleatorios() {
 
-    GeradorBilhetes gerador = new GeradorBilhetes();
-    
-    bilhetesCriados.addAll(
-            gerador.gerarBilhetes(clientes, voos));
+    void gerarBilhetesAleatorios() {
+        List<Bilhete> gerados = geradorBilhetes.gerarBilhetes(clientes, voos);
+        bilhetesCriados.addAll(gerados);
+        System.out.println(gerados.size() + " bilhetes gerados com sucesso!");
 
-    System.out.println("1000 bilhetes gerados com sucesso!");
-}
-    public void executar() {
-        int opcao = 0;
-        while (opcao != 7) {
-            try {
-                opcao = MostrarMenu();
-                switch (opcao) {
-                    case 1: cadastrarCliente(); break;
-                    case 2: gerarRotas(); break;
-                    case 3: cadastrarVoos(); break;
-                    case 4: procurarVoos(); break;
-                    case 5: criarBilhete(); break;
-                    case 6: comprarBilhete(); break;
-                    case 7: System.out.println("Encerrando o sistema. Até logo!"); break;
-                    case 8: gerarBilhetesAleatorios();  break;
-                    case 9: menuRelatorios(); break;
-                    default: System.out.println("Opção inválida.");
-                }
-            } catch (NumberFormatException e) {
-                System.out.println("Entrada inválida. Digite um número válido.");
-                opcao = 0;
-            } catch (DateTimeParseException e) {
-                System.out.println("Data inválida. Use o formato AAAA-MM-DD.");
-                opcao = 0;
-            } catch (IllegalArgumentException e) {
-                System.out.println("Erro: " + e.getMessage());
-                opcao = 0;
+        System.out.print("Vender todos os bilhetes gerados agora? (S/N): ");
+        if (!leitor.nextLine().trim().equalsIgnoreCase("S")) {
+            return;
+        }
+
+        int vendidos = 0;
+        for (Bilhete bilhete : gerados) {
+            if (agencia.venderBilhete(bilhete)) {
+                bilhetesCriados.remove(bilhete);
+                vendidos++;
             }
         }
+        System.out.println(vendidos + " de " + gerados.size() + " bilhetes vendidos.");
     }
+
     void menuRelatorios() {
         int opcao = -1;
         while (opcao != 0) {
             System.out.println("\n=== Relatórios ===");
-            System.out.println("1. Os 5 clientes com maior gasto");
-            System.out.println("2. Total vendido por cidade de origem");
-            System.out.println("3. Bilhetes chegando a uma cidade em uma data");
-            System.out.println("4. Maior valor vendido entre duas datas");
+            System.out.println("1. Dados de um cliente");
+            System.out.println("2. Bilhetes vendidos a partir de uma origem");
+            System.out.println("3. Total arrecadado e comissão da agência");
+            System.out.println("4. Os 5 clientes com maior gasto");
+            System.out.println("5. Total vendido por cidade de origem");
+            System.out.println("6. Bilhetes chegando a uma cidade em uma data");
+            System.out.println("7. Maior valor vendido entre duas datas");
             System.out.println("0. Voltar");
-            System.out.print("Selecione uma opção: ");
             try {
-                opcao = Integer.parseInt(leitor.nextLine().trim());
+                opcao = lerInteiro("Selecione uma opção: ");
                 System.out.println();
                 switch (opcao) {
-                    case 1 -> System.out.print(relatorios.relatorioClientesComMaiorGasto());
-                    case 2 -> System.out.print(relatorios.relatorioTotalPorOrigem(lerCidade("origem")));
-                    case 3 -> {
+                    case 1 -> {
+                        Cliente cliente = escolherCliente();
+                        if (cliente != null) {
+                            System.out.print(relatorios.relatorioCliente(cliente));
+                        }
+                    }
+                    case 2 -> System.out.print(relatorios.relatorioBilhetesPorOrigem(lerCidade("origem")));
+                    case 3 -> System.out.print(relatorios.relatorioArrecadacao());
+                    case 4 -> System.out.print(relatorios.relatorioClientesComMaiorGasto());
+                    case 5 -> System.out.print(relatorios.relatorioTotalPorOrigem(lerCidade("origem")));
+                    case 6 -> {
                         Cidade destino = lerCidade("destino");
                         LocalDate data = lerData("Data de chegada (AAAA-MM-DD): ");
                         System.out.print(relatorios.relatorioBilhetesChegando(destino, data));
                     }
-                    case 4 -> {
+                    case 7 -> {
                         LocalDate primeira = lerData("Primeira data (AAAA-MM-DD): ");
                         LocalDate segunda = lerData("Segunda data (AAAA-MM-DD): ");
                         System.out.print(relatorios.relatorioMaiorVenda(primeira, segunda));
@@ -384,16 +422,21 @@ void gerarBilhetesAleatorios() {
         }
     }
 
+    private int lerInteiro(String mensagem) {
+        System.out.print(mensagem);
+        return Integer.parseInt(leitor.nextLine().trim());
+    }
+
     private Cidade lerCidade(String papel) {
         List<Cidade> cidades = Rota.cidadesAtendidas();
         System.out.println("Cidades atendidas:");
         for (int i = 0; i < cidades.size(); i++) {
             System.out.println((i + 1) + ". " + cidades.get(i).getNome());
         }
-        System.out.print("Escolha a cidade de " + papel + ": ");
-        int opcao = Integer.parseInt(leitor.nextLine().trim());
+        int opcao = lerInteiro("Escolha a cidade de " + papel + ": ");
         if (opcao < 1 || opcao > cidades.size()) {
-            throw new IllegalArgumentException("Opção inválida. Escolha um número entre 1 e " + cidades.size() + ".");
+            throw new IllegalArgumentException(
+                    "Opção inválida. Escolha um número entre 1 e " + cidades.size() + ".");
         }
         return cidades.get(opcao - 1);
     }
@@ -404,10 +447,49 @@ void gerarBilhetesAleatorios() {
         if (!informada.matches("\\d{4}-\\d{2}-\\d{2}")) {
             throw new IllegalArgumentException("Data inválida. Informe a data no formato AAAA-MM-DD.");
         }
-        return LocalDate.parse(informada);
+        try {
+            return LocalDate.parse(informada);
+        } catch (DateTimeException e) {
+            throw new IllegalArgumentException("Data inválida. Informe uma data existente no formato AAAA-MM-DD.");
+        }
+    }
+
+    public void executar() {
+        int opcao = -1;
+        while (opcao != 0) {
+            try {
+                opcao = mostrarMenu();
+                switch (opcao) {
+                    case 1 -> cadastrarCliente();
+                    case 2 -> gerarRotas();
+                    case 3 -> cadastrarVoos();
+                    case 4 -> gerarVoosAutomaticamente();
+                    case 5 -> procurarVoos();
+                    case 6 -> criarBilhete();
+                    case 7 -> comprarBilhete();
+                    case 8 -> gerarBilhetesAleatorios();
+                    case 9 -> menuRelatorios();
+                    case 0 -> System.out.println("Encerrando o sistema. Até logo!");
+                    default -> System.out.println("Opção inválida.");
+                }
+            } catch (NoSuchElementException e) {
+                System.out.println("\nEntrada encerrada. Finalizando o sistema.");
+                opcao = 0;
+            } catch (NumberFormatException e) {
+                System.out.println("Entrada inválida. Digite um número válido.");
+                opcao = -1;
+            } catch (IllegalArgumentException e) {
+                System.out.println("Erro: " + e.getMessage());
+                opcao = -1;
+            } catch (IllegalStateException e) {
+                System.out.println("Não foi possível concluir: " + e.getMessage()
+                        + " Gere ou cadastre mais voos e tente novamente.");
+                opcao = -1;
+            }
+        }
     }
 
     public static void main(String[] args) {
-        new App().executar();
+        new App(new Scanner(System.in)).executar();
     }
 }

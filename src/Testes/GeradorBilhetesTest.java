@@ -1,3 +1,5 @@
+import org.junit.jupiter.api.Test;
+
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -6,74 +8,90 @@ import java.util.List;
 import java.util.Random;
 import java.util.Set;
 
-public class GeradorBilhetesTest {
-    private static void verificar(boolean condicao, String mensagem) {
-        if (!condicao) throw new AssertionError(mensagem);
-    }
+import static org.junit.jupiter.api.Assertions.*;
 
-    public static void main(String[] args) {
-        LocalDate data = LocalDate.now().plusDays(10);
-        List<Voo> voos = new ArrayList<>();
-        Random sorteio = new Random(42);
+public class GeradorBilhetesTest {
+
+    private static List<Voo> gerarVoos(Random sorteio) {
         List<Rota> rotas = new ArrayList<>();
         for (Cidade origem : Cidade.values()) {
             for (Cidade destino : Cidade.values()) {
-                if (origem != destino) rotas.add(new Rota(origem, destino));
-            }
-        }
-        // Massa de teste: 25 rotas, 50 dias, 80% de chance.
-        java.util.Collections.shuffle(rotas, sorteio);
-        for (int dia = 0; dia < 50; dia++) {
-            for (Rota rota : rotas.subList(0, 25)) {
-                if (sorteio.nextDouble() < 0.8) {
-                    voos.add(new Voo(rota, data.plusDays(dia), 100));
+                if (origem != destino) {
+                    rotas.add(new Rota(origem, destino));
                 }
             }
         }
-        Voo lotado = new Voo(new Rota(Cidade.NATAL, Cidade.RECIFE), data, 100);
-        for (int i = 0; i < lotado.getCapacidade(); i++) lotado.reservarVaga();
+        return new GeradorVoos(sorteio).gerarVoos(rotas, LocalDate.now().plusDays(10));
+    }
+
+    @Test
+    void gera1000BilhetesComADistribuicaoPedida() {
+        List<Voo> voos = gerarVoos(new Random(42));
+        Voo lotado = new Voo(new Rota(Cidade.NATAL, Cidade.RECIFE), LocalDate.now().plusDays(5), 100);
+        for (int i = 0; i < lotado.getCapacidade(); i++) {
+            lotado.reservarVaga();
+        }
         voos.add(lotado);
-        List<Cliente> clientes = Arrays.asList(new Cliente("Ana", "Silva"),
-                new Cliente("Joao", "Santos"));
-        List<Bilhete> bilhetes = new GeradorBilhetes(new Random(123))
-                .gerarBilhetes(clientes, voos);
-        verificar(bilhetes.size() == 1000, "Total incorreto");
+        List<Cliente> clientes = Arrays.asList(new Cliente("Ana", "Silva"), new Cliente("Joao", "Santos"));
+
+        List<Bilhete> bilhetes = new GeradorBilhetes(new Random(123)).gerarBilhetes(clientes, voos);
+
+        assertEquals(1000, bilhetes.size());
         int[] contagem = new int[4];
         Set<Cidade> origens = new HashSet<>();
         Set<Cliente> compradores = new HashSet<>();
         for (Bilhete bilhete : bilhetes) {
             List<Voo> trecho = bilhete.getVoos();
-            verificar(trecho.size() >= 1 && trecho.size() <= 4, "Tamanho invalido");
+            assertTrue(trecho.size() >= 1 && trecho.size() <= 4);
             contagem[trecho.size() - 1]++;
             origens.add(bilhete.getOrigem());
             compradores.add(bilhete.getCliente());
-            verificar(clientes.contains(bilhete.getCliente()), "Cliente invalido");
-            verificar(new HashSet<>(trecho).size() == trecho.size(), "Voo repetido");
+            assertTrue(clientes.contains(bilhete.getCliente()));
+            assertEquals(trecho.size(), new HashSet<>(trecho).size());
             for (int i = 0; i < trecho.size(); i++) {
                 Voo atual = trecho.get(i);
-                verificar(voos.contains(atual) && atual.temVagas(), "Voo indisponivel");
+                assertTrue(voos.contains(atual) && atual.temVagas());
                 if (i > 0) {
                     Voo anterior = trecho.get(i - 1);
-                    verificar(anterior.getDestino() == atual.getOrigem(), "Conexao invalida");
-                    verificar(atual.getData().equals(anterior.getData()) ||
-                            atual.getData().equals(anterior.getData().plusDays(1)), "Data invalida");
+                    assertSame(anterior.getDestino(), atual.getOrigem());
+                    assertTrue(atual.getData().equals(anterior.getData())
+                            || atual.getData().equals(anterior.getData().plusDays(1)));
                 }
             }
         }
-        verificar(Arrays.equals(contagem, new int[]{500, 300, 100, 100}), "Distribuicao incorreta");
-        verificar(origens.size() == Cidade.values().length, "Origens sem variedade");
-        verificar(compradores.size() == clientes.size(), "Clientes sem variedade");
-        for (Cliente cliente : clientes) verificar(cliente.getHistorico().isEmpty(), "Venda indevida");
-        for (Voo voo : voos) if (voo != lotado) verificar(voo.getPassageirosVendidos() == 0, "Reserva indevida");
-        try {
-            new GeradorBilhetes().gerarBilhetes(clientes, Arrays.asList(voos.get(0)));
-            throw new AssertionError("Deveria rejeitar percursos impossiveis");
-        } catch (IllegalStateException esperado) { }
-        try {
-            new GeradorBilhetes().gerarBilhetes(new ArrayList<Cliente>(), voos);
-            throw new AssertionError("Deveria rejeitar clientes vazios");
-        } catch (IllegalArgumentException esperado) { }
-        System.out.println("Testes aprovados: " + bilhetes.size() + " bilhetes, distribuicao "
-                + Arrays.toString(contagem) + ", " + origens.size() + " origens.");
+        assertArrayEquals(new int[]{500, 300, 100, 100}, contagem);
+        assertEquals(Cidade.values().length, origens.size());
+        assertEquals(clientes.size(), compradores.size());
+    }
+
+    @Test
+    void geracaoNaoVendeNemReservaVagas() {
+        List<Voo> voos = gerarVoos(new Random(9));
+        List<Cliente> clientes = Arrays.asList(new Cliente("Ana", "Silva"));
+        new GeradorBilhetes(new Random(1)).gerarBilhetes(clientes, voos);
+
+        assertTrue(clientes.get(0).getHistorico().isEmpty());
+        for (Voo voo : voos) {
+            assertEquals(0, voo.getPassageirosVendidos());
+        }
+    }
+
+    @Test
+    void rejeitaPercursosImpossiveis() {
+        List<Voo> voos = gerarVoos(new Random(42));
+        List<Cliente> clientes = Arrays.asList(new Cliente("Ana", "Silva"));
+        assertThrows(IllegalStateException.class,
+                () -> new GeradorBilhetes().gerarBilhetes(clientes, Arrays.asList(voos.get(0))));
+    }
+
+    @Test
+    void rejeitaClientesEVoosInvalidos() {
+        List<Voo> voos = gerarVoos(new Random(42));
+        assertThrows(IllegalArgumentException.class,
+                () -> new GeradorBilhetes().gerarBilhetes(new ArrayList<Cliente>(), voos));
+        assertThrows(IllegalArgumentException.class,
+                () -> new GeradorBilhetes().gerarBilhetes(Arrays.asList(new Cliente("Ana", "Silva")), new ArrayList<Voo>()));
+        assertThrows(IllegalArgumentException.class,
+                () -> new GeradorBilhetes().gerarBilhetes(null, voos));
     }
 }

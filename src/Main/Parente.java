@@ -7,14 +7,12 @@ public class Parente implements IPerfil {
 
     @Override
     public double calcularDesconto(Cliente cliente, LocalDate dataCompra) {
-
-        int quantidade = cliente.contarBilhetesPorAno(
-                dataCompra.getYear());
-
-        if (quantidade < LIMITE_ANUAL) {
+        if (cliente == null || dataCompra == null) {
+            throw new IllegalArgumentException("Cliente e data da compra são obrigatórios.");
+        }
+        if (cliente.contarBilhetesPorAno(dataCompra.getYear()) < LIMITE_ANUAL) {
             return DESCONTO;
         }
-
         return 0.0;
     }
 }

@@ -1,7 +1,5 @@
 import java.time.LocalDate;
 
-/** Bilhete padrão: sem limite de voos e sem desconto além do ajuste de prazo. */
-
 public class BilheteRegular extends Bilhete {
 
     public BilheteRegular(Cliente cliente) {
@@ -18,7 +16,7 @@ public class BilheteRegular extends Bilhete {
     }
 
     @Override
-    public double calcularPrecoVenda() {
-        return calcularPrecoComPrazo();
+    protected double descontoDoTipo() {
+        return 0.0;
     }
 }

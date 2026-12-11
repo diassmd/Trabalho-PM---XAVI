@@ -1,5 +1,6 @@
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 
 public class Rota {
     private final String codigo;
@@ -40,5 +41,27 @@ public class Rota {
 
     public String getRotaCompleta() {
         return origem.getNome() + " -> " + destino.getNome();
+    }
+
+    @Override
+    public boolean equals(Object outro) {
+        if (this == outro) {
+            return true;
+        }
+        if (!(outro instanceof Rota)) {
+            return false;
+        }
+        Rota rota = (Rota) outro;
+        return origem == rota.origem && destino == rota.destino;
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(origem, destino);
+    }
+
+    @Override
+    public String toString() {
+        return getRotaCompleta() + " (" + codigo + ")";
     }
 }

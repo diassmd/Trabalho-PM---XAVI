@@ -1,7 +1,5 @@
 import java.time.LocalDate;
 
-/** Bilhete promocional: no máximo 2 voos e 20% de desconto sobre o preço com prazo. */
-
 public class BilhetePromo extends Bilhete {
 
     private static final int MAX_VOOS = 2;
@@ -21,7 +19,7 @@ public class BilhetePromo extends Bilhete {
     }
 
     @Override
-    public double calcularPrecoVenda() {
-        return calcularPrecoComPrazo() * (1 - DESCONTO);
+    protected double descontoDoTipo() {
+        return DESCONTO;
     }
 }

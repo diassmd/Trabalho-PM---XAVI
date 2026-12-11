@@ -1,7 +1,9 @@
 import java.time.LocalDate;
 
-// Desenvolvido com apoio de Copilot SDK no VS Code (versão do agente não informada).
 public class ClienteRegular implements IPerfil {
+
+    private static final int SERIE_FIDELIDADE = 5;
+    private static final double DESCONTO_FIDELIDADE = 0.13;
 
     @Override
     public double calcularDesconto(Cliente cliente, LocalDate dataCompra) {
@@ -9,8 +11,8 @@ public class ClienteRegular implements IPerfil {
             throw new IllegalArgumentException("Cliente e data da compra são obrigatórios.");
         }
         int numeroDoBilhete = cliente.getHistorico().size() + 1;
-        if (numeroDoBilhete % 5 == 0) {
-            return 0.13;
+        if (numeroDoBilhete % SERIE_FIDELIDADE == 0) {
+            return DESCONTO_FIDELIDADE;
         }
         return 0.0;
     }

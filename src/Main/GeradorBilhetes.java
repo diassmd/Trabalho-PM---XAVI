@@ -1,10 +1,12 @@
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Random;
 import java.util.Objects;
+import java.util.Random;
 
 public class GeradorBilhetes {
+
+    private static final int[] QUANTIDADES = {500, 300, 100, 100};
 
     private final Random random;
     private final Agencia agencia = new Agencia();
@@ -17,19 +19,16 @@ public class GeradorBilhetes {
         this.random = Objects.requireNonNull(random);
     }
 
-    public List<Bilhete> gerarBilhetes(
-            List<Cliente> clientes, List<Voo> voos) {
+    public List<Bilhete> gerarBilhetes(List<Cliente> clientes, List<Voo> voos) {
 
         if (clientes == null || clientes.isEmpty()
                 || clientes.stream().anyMatch(Objects::isNull)) {
-            throw new IllegalArgumentException(
-                    "Informe clientes validos.");
+            throw new IllegalArgumentException("Informe clientes validos.");
         }
 
         if (voos == null || voos.isEmpty()
                 || voos.stream().anyMatch(Objects::isNull)) {
-            throw new IllegalArgumentException(
-                    "Informe voos validos.");
+            throw new IllegalArgumentException("Informe voos validos.");
         }
 
         List<Voo> disponiveis = new ArrayList<>();
@@ -40,26 +39,20 @@ public class GeradorBilhetes {
             }
         }
 
-        int[] quantidades = {500, 300, 100, 100};
-
         List<Bilhete> bilhetes = new ArrayList<>();
 
-        for (int tamanho = 1; tamanho <= 4; tamanho++) {
+        for (int tamanho = 1; tamanho <= QUANTIDADES.length; tamanho++) {
 
-            for (int i = 0; i < quantidades[tamanho - 1]; i++) {
+            for (int i = 0; i < QUANTIDADES[tamanho - 1]; i++) {
 
-                List<Voo> percurso = gerarPercurso(
-                        disponiveis, tamanho);
+                List<Voo> percurso = gerarPercurso(disponiveis, tamanho);
 
-                Cliente cliente = clientes.get(
-                        random.nextInt(clientes.size()));
+                Cliente cliente = clientes.get(random.nextInt(clientes.size()));
 
-                Bilhete bilhete = agencia.gerarBilhete(
-                        cliente, percurso);
+                Bilhete bilhete = agencia.gerarBilhete(cliente, percurso);
 
                 if (bilhete == null) {
-                    throw new IllegalStateException(
-                            "Percurso rejeitado pela agencia.");
+                    throw new IllegalStateException("Percurso rejeitado pela agencia.");
                 }
 
                 bilhetes.add(bilhete);
@@ -73,8 +66,7 @@ public class GeradorBilhetes {
 
     private List<Voo> gerarPercurso(List<Voo> voos, int tamanho) {
 
-        List<Cidade> cidades = new ArrayList<>(
-                Rota.cidadesAtendidas());
+        List<Cidade> cidades = new ArrayList<>(Rota.cidadesAtendidas());
 
         Collections.shuffle(cidades, random);
 
@@ -87,15 +79,10 @@ public class GeradorBilhetes {
             }
         }
 
-        throw new IllegalStateException(
-                "Nao ha percurso valido com " + tamanho + " voo(s).");
+        throw new IllegalStateException("Nao ha percurso valido com " + tamanho + " voo(s).");
     }
 
-    private boolean buscarPercurso(
-            List<Voo> voos,
-            List<Voo> percurso,
-            Cidade origem,
-            int tamanho) {
+    private boolean buscarPercurso(List<Voo> voos, List<Voo> percurso, Cidade origem, int tamanho) {
 
         if (percurso.size() == tamanho) {
             return true;
@@ -105,8 +92,7 @@ public class GeradorBilhetes {
 
         for (Voo voo : voos) {
 
-            if (voo.getOrigem() != origem
-                    || percurso.contains(voo)) {
+            if (voo.getOrigem() != origem || percurso.contains(voo)) {
                 continue;
             }
 
@@ -115,8 +101,7 @@ public class GeradorBilhetes {
                 Voo anterior = percurso.get(percurso.size() - 1);
 
                 if (!voo.getData().equals(anterior.getData())
-                        && !voo.getData().equals(
-                                anterior.getData().plusDays(1))) {
+                        && !voo.getData().equals(anterior.getData().plusDays(1))) {
                     continue;
                 }
             }
@@ -130,8 +115,7 @@ public class GeradorBilhetes {
 
             percurso.add(voo);
 
-            if (buscarPercurso(
-                    voos, percurso, voo.getDestino(), tamanho)) {
+            if (buscarPercurso(voos, percurso, voo.getDestino(), tamanho)) {
                 return true;
             }
 

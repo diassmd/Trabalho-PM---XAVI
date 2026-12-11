@@ -88,6 +88,13 @@ public class VooTest {
     }
 
     @Test
+    void voosComRotasEquivalentesSaoIguais() {
+        Voo outro = new Voo(new Rota(Cidade.BELO_HORIZONTE, Cidade.FORTALEZA), LocalDate.of(2026, 11, 15), 500.0);
+
+        assertEquals(voo, outro);
+    }
+
+    @Test
     void deveIdentificarVoosDiferentes() {
         Voo outro = new Voo(rota, LocalDate.of(2026, 11, 16), 500.0);
 
@@ -100,7 +107,16 @@ public class VooTest {
 
         assertTrue(texto.contains("XAV1320"));
         assertTrue(texto.contains("2026-11-15"));
-        assertTrue(texto.contains("500.0"));
+        assertTrue(texto.contains("500,00"));
         assertTrue(texto.contains("150"));
+    }
+
+    @Test
+    void deveRejeitarDadosInvalidos() {
+        LocalDate data = LocalDate.of(2026, 11, 15);
+        assertThrows(IllegalArgumentException.class, () -> new Voo(null, data, 100));
+        assertThrows(IllegalArgumentException.class, () -> new Voo(rota, null, 100));
+        assertThrows(IllegalArgumentException.class, () -> new Voo(rota, data, 0));
+        assertThrows(IllegalArgumentException.class, () -> new Voo(rota, data, -10));
     }
 }

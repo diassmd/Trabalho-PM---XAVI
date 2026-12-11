@@ -57,7 +57,32 @@ public class BilheteTest {
     void prazoConsideraDataDoPrimeiroVoo() {
         Bilhete bilhete = regular(120);
         assertTrue(bilhete.adicionarVoo(forNat));
-        assertEquals(800.0 * 0.92, bilhete.calcularPrecoVenda(), 0.001);
+        assertEquals((0.6 * 500 + 0.4 * 300) * 0.92, bilhete.calcularPrecoVenda(), 0.001);
+    }
+
+    @Test
+    void precoComDoisVoosUsa60e40PorCento() {
+        Bilhete bilhete = regular(30);
+        bilhete.adicionarVoo(forNat);
+        assertEquals(0.6 * 500 + 0.4 * 300, bilhete.calcularPrecoVenda(), 0.001);
+    }
+
+    @Test
+    void precoComTresVoosAdicionaDezPorCentoDoTerceiro() {
+        Bilhete bilhete = regular(30);
+        bilhete.adicionarVoo(forNat);
+        bilhete.adicionarVoo(natRec);
+        assertEquals(0.6 * 500 + 0.4 * 300 + 0.1 * 200, bilhete.calcularPrecoVenda(), 0.001);
+    }
+
+    @Test
+    void pesosSeguemOrdemDePrecoENaoDeSequencia() {
+        Voo barato = new Voo(new Rota(Cidade.BELO_HORIZONTE, Cidade.FORTALEZA), VIAGEM, 100.0);
+        Voo caro = new Voo(new Rota(Cidade.FORTALEZA, Cidade.NATAL), VIAGEM, 900.0);
+        Bilhete bilhete = new BilheteRegular(cliente, VIAGEM.minusDays(30));
+        bilhete.adicionarVoo(barato);
+        bilhete.adicionarVoo(caro);
+        assertEquals(0.6 * 900 + 0.4 * 100, bilhete.calcularPrecoVenda(), 0.001);
     }
 
     @Test
@@ -87,7 +112,9 @@ public class BilheteTest {
     void promoAceitaNoMaximoDoisVoos() {
         BilhetePromo promo = new BilhetePromo(cliente, VIAGEM.minusDays(30));
         assertTrue(promo.adicionarVoo(bhFor));
+        assertTrue(promo.aceitaMaisVoos());
         assertTrue(promo.adicionarVoo(forNat));
+        assertFalse(promo.aceitaMaisVoos());
         assertFalse(promo.adicionarVoo(natRec));
         assertEquals(2, promo.getVoos().size());
     }
@@ -98,5 +125,30 @@ public class BilheteTest {
         assertTrue(bilhete.adicionarVoo(forNat));
         assertTrue(bilhete.adicionarVoo(natRec));
         assertEquals(3, bilhete.getVoos().size());
+    }
+
+    @Test
+    void rejeitaConexaoInvalidaEDataDistante() {
+        Bilhete bilhete = regular(30);
+        assertFalse(bilhete.adicionarVoo(natRec));
+        Voo tarde = new Voo(new Rota(Cidade.FORTALEZA, Cidade.NATAL), VIAGEM.plusDays(2), 300.0);
+        assertFalse(bilhete.adicionarVoo(tarde));
+        Voo diaSeguinte = new Voo(new Rota(Cidade.FORTALEZA, Cidade.NATAL), VIAGEM.plusDays(1), 300.0);
+        assertTrue(bilhete.adicionarVoo(diaSeguinte));
+    }
+
+    @Test
+    void itinerarioListaAsCidades() {
+        Bilhete bilhete = regular(30);
+        bilhete.adicionarVoo(forNat);
+        assertEquals("Belo Horizonte -> Fortaleza -> Natal", bilhete.getItinerario());
+        assertEquals(Cidade.BELO_HORIZONTE, bilhete.getOrigem());
+        assertEquals(Cidade.NATAL, bilhete.getDestino());
+    }
+
+    @Test
+    void listaDeVoosNaoPodeSerAlteradaPorFora() {
+        Bilhete bilhete = regular(30);
+        assertThrows(UnsupportedOperationException.class, () -> bilhete.getVoos().add(forNat));
     }
 }

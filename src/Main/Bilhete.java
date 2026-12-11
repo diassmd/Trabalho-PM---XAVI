@@ -1,28 +1,35 @@
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 
 public abstract class Bilhete {
+
+    private static final double PESO_MAIS_CARO = 0.60;
+    private static final double PESO_SEGUNDO_MAIS_CARO = 0.40;
+    private static final double PESO_ADICIONAL = 0.10;
 
     private final Cliente cliente;
     private final List<Voo> voos;
     private final LocalDate dataCompra;
+    private Double descontoPerfilFixado;
 
     protected Bilhete(Cliente cliente) {
         this(cliente, LocalDate.now());
     }
 
     protected Bilhete(Cliente cliente, LocalDate dataCompra) {
-        this.cliente = cliente;
+        this.cliente = Objects.requireNonNull(cliente, "Cliente obrigatório.");
+        this.dataCompra = Objects.requireNonNull(dataCompra, "Data de compra obrigatória.");
         this.voos = new ArrayList<>();
-        this.dataCompra = dataCompra;
     }
 
     protected abstract int limiteDeVoos();
 
-    public abstract double calcularPrecoVenda();
-
+    protected abstract double descontoDoTipo();
 
     public LocalDate getDataCompra() {
         return dataCompra;
@@ -33,11 +40,15 @@ public abstract class Bilhete {
     }
 
     public List<Voo> getVoos() {
-        return voos;
+        return Collections.unmodifiableList(voos);
+    }
+
+    public boolean aceitaMaisVoos() {
+        return voos.size() < limiteDeVoos();
     }
 
     public boolean adicionarVoo(Voo voo) {
-        if (voo == null || voos.size() >= limiteDeVoos()) {
+        if (voo == null || !aceitaMaisVoos()) {
             return false;
         }
 
@@ -75,12 +86,56 @@ public abstract class Bilhete {
         return voos.get(voos.size() - 1).getDestino();
     }
 
-    protected double calcularPrecoComPrazo() {
-        double total = 0.0;
-        for (Voo voo : voos) {
-            total += voo.getPrecoBase();
+    public String getItinerario() {
+        if (voos.isEmpty()) {
+            return "(sem voos)";
         }
-        return total * fatorPrazo();
+        StringBuilder sb = new StringBuilder(getOrigem().getNome());
+        for (Voo voo : voos) {
+            sb.append(" -> ").append(voo.getDestino().getNome());
+        }
+        return sb.toString();
+    }
+
+    void fixarDescontoPerfil(double desconto) {
+        if (descontoPerfilFixado == null) {
+            descontoPerfilFixado = desconto;
+        }
+    }
+
+    public double getDescontoPerfil() {
+        if (descontoPerfilFixado != null) {
+            return descontoPerfilFixado;
+        }
+        return cliente.calcularDesconto(dataCompra);
+    }
+
+    public double calcularPrecoVenda() {
+        return calcularPrecoBase()
+                * fatorPrazo()
+                * (1 - descontoDoTipo())
+                * (1 - getDescontoPerfil());
+    }
+
+    protected double calcularPrecoBase() {
+        if (voos.isEmpty()) {
+            return 0.0;
+        }
+        if (voos.size() == 1) {
+            return voos.get(0).getPrecoBase();
+        }
+
+        List<Double> precos = new ArrayList<>();
+        for (Voo voo : voos) {
+            precos.add(voo.getPrecoBase());
+        }
+        precos.sort(Comparator.reverseOrder());
+
+        double total = PESO_MAIS_CARO * precos.get(0) + PESO_SEGUNDO_MAIS_CARO * precos.get(1);
+        for (int i = 2; i < precos.size(); i++) {
+            total += PESO_ADICIONAL * precos.get(i);
+        }
+        return total;
     }
 
     private double fatorPrazo() {
@@ -102,8 +157,12 @@ public abstract class Bilhete {
 
     @Override
     public String toString() {
-        return getClass().getSimpleName() + ": " + getOrigem().getNome() + " -> " + getDestino().getNome()
+        String tipo = getClass().getSimpleName();
+        if (voos.isEmpty()) {
+            return tipo + ": sem voos";
+        }
+        return tipo + ": " + getItinerario()
                 + " | Voos: " + voos.size()
-                + " | Valor total: R$ " + calcularPrecoVenda();
+                + " | Valor total: " + Moeda.formatar(calcularPrecoVenda());
     }
 }

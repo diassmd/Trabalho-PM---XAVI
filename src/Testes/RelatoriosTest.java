@@ -41,7 +41,6 @@ public class RelatoriosTest {
         return bilhete;
     }
 
-
     @Test
     void top5TrazSomenteOsCincoMaioresEmOrdem() {
         double[] precos = {100, 700, 300, 600, 200, 500, 400};
@@ -96,7 +95,6 @@ public class RelatoriosTest {
         assertEquals(List.of(primeiro, segundo), relatorios.clientesComMaiorGasto());
     }
 
-
     @Test
     void totalPorOrigemSomaSoBilhetesQueSaemDaCidade() {
         Cliente a = cliente("A");
@@ -117,7 +115,7 @@ public class RelatoriosTest {
                 voo(Cidade.BELO_HORIZONTE, Cidade.FORTALEZA, VIAGEM, 500),
                 voo(Cidade.FORTALEZA, Cidade.NATAL, VIAGEM, 300));
 
-        assertEquals(800.0, relatorios.totalVendidoPorOrigem(Cidade.BELO_HORIZONTE), 0.001);
+        assertEquals(420.0, relatorios.totalVendidoPorOrigem(Cidade.BELO_HORIZONTE), 0.001);
         assertEquals(0.0, relatorios.totalVendidoPorOrigem(Cidade.FORTALEZA), 0.001);
     }
 
@@ -141,7 +139,6 @@ public class RelatoriosTest {
         assertTrue(texto.contains("Bilhetes vendidos: 1"));
         assertTrue(texto.contains("1.500,00"));
     }
-
 
     @Test
     void chegandoUsaDestinoFinalEDataDoUltimoVoo() {
@@ -186,7 +183,6 @@ public class RelatoriosTest {
         assertTrue(texto.contains("Total de bilhetes: 1"));
     }
 
-
     @Test
     void maiorVendaEntreDuasDatasUsaADataDaCompra() {
         LocalDate dia1 = LocalDate.of(2027, 1, 10);
@@ -229,7 +225,6 @@ public class RelatoriosTest {
         assertTrue(texto.contains("Maior venda: 2027-01-10"));
     }
 
-
     @Test
     void clienteCadastradoDepoisAparecePorqueAListaEECompartilhada() {
         Relatorios r = new Relatorios(clientes);
@@ -246,5 +241,78 @@ public class RelatoriosTest {
         assertThrows(IllegalArgumentException.class, () -> relatorios.bilhetesChegandoEm(null, VIAGEM));
         assertThrows(IllegalArgumentException.class, () -> relatorios.bilhetesChegandoEm(Cidade.NATAL, null));
         assertThrows(IllegalArgumentException.class, () -> relatorios.totalVendidoEm(null));
+    }
+
+
+    @Test
+    void relatorioDoClienteMostraBilhetesETotalGasto() {
+        Cliente ana = cliente("Ana");
+        vender(ana, COMPRA, voo(Cidade.BELO_HORIZONTE, Cidade.FORTALEZA, VIAGEM, 500));
+        vender(ana, COMPRA,
+                voo(Cidade.BELO_HORIZONTE, Cidade.FORTALEZA, VIAGEM, 500),
+                voo(Cidade.FORTALEZA, Cidade.NATAL, VIAGEM, 300));
+
+        String texto = relatorios.relatorioCliente(ana);
+
+        assertTrue(texto.contains("Ana Teste"));
+        assertTrue(texto.contains("Belo Horizonte -> Fortaleza | BilheteRegular"));
+        assertTrue(texto.contains("Belo Horizonte -> Fortaleza -> Natal"));
+        assertTrue(texto.contains("Total gasto: R$ 920,00"));
+    }
+
+    @Test
+    void relatorioDoClienteSemComprasAvisa() {
+        Cliente ana = cliente("Ana");
+        assertTrue(relatorios.relatorioCliente(ana).contains("Nenhum bilhete comprado"));
+    }
+
+    @Test
+    void relatorioDeBilhetesPorOrigemListaSomenteAsVendasDaCidade() {
+        Cliente a = cliente("A");
+        vender(a, COMPRA, voo(Cidade.BELO_HORIZONTE, Cidade.FORTALEZA, VIAGEM, 500));
+        vender(a, COMPRA, voo(Cidade.NATAL, Cidade.RECIFE, VIAGEM, 300));
+
+        String texto = relatorios.relatorioBilhetesPorOrigem(Cidade.BELO_HORIZONTE);
+
+        assertTrue(texto.contains("Belo Horizonte -> Fortaleza"));
+        assertFalse(texto.contains("Natal"));
+        assertTrue(texto.contains("Total de bilhetes: 1"));
+        assertTrue(relatorios.relatorioBilhetesPorOrigem(Cidade.SAO_LUIS).contains("Nenhum bilhete vendido"));
+    }
+
+    @Test
+    void arrecadacaoSomaTudoEComissaoE6PorCento() {
+        Cliente a = cliente("A");
+        Cliente b = cliente("B");
+        vender(a, COMPRA, voo(Cidade.BELO_HORIZONTE, Cidade.FORTALEZA, VIAGEM, 500));
+        vender(b, COMPRA, voo(Cidade.NATAL, Cidade.RECIFE, VIAGEM, 500));
+
+        assertEquals(1000.0, relatorios.totalArrecadado(), 0.001);
+        assertEquals(60.0, relatorios.comissaoAgencia(), 0.001);
+        String texto = relatorios.relatorioArrecadacao();
+        assertTrue(texto.contains("Total arrecadado: R$ 1.000,00"));
+        assertTrue(texto.contains("Comissão (6%): R$ 60,00"));
+    }
+
+    @Test
+    void arrecadacaoSemVendasEZero() {
+        assertEquals(0.0, relatorios.totalArrecadado(), 0.001);
+        assertEquals(0.0, relatorios.comissaoAgencia(), 0.001);
+    }
+
+    @Test
+    void relatoriosUsamOPrecoComDescontoDePerfil() {
+        Cliente funcionario = new Cliente("Func", "Teste", new Funcionario());
+        clientes.add(funcionario);
+        vender(funcionario, COMPRA, voo(Cidade.BELO_HORIZONTE, Cidade.FORTALEZA, VIAGEM, 1000));
+
+        assertEquals(100.0, relatorios.totalArrecadado(), 0.001);
+        assertEquals(100.0, funcionario.calcularTotalGasto(), 0.001);
+    }
+
+    @Test
+    void relatoriosNovosRejeitamNulos() {
+        assertThrows(IllegalArgumentException.class, () -> relatorios.relatorioCliente(null));
+        assertThrows(IllegalArgumentException.class, () -> relatorios.relatorioBilhetesPorOrigem(null));
     }
 }

@@ -30,14 +30,14 @@ public class AgenciaTest {
     void gerarBilheteRegularAplicaDescontoDePrazo() {
         Bilhete bilhete = agencia.gerarBilhete(cliente, doisVoos);
         assertTrue(bilhete instanceof BilheteRegular);
-        assertEquals(800.0 * 0.92, bilhete.calcularPrecoVenda(), 0.001);
+        assertEquals(420.0 * 0.92, bilhete.calcularPrecoVenda(), 0.001);
     }
 
     @Test
     void gerarBilhetePromoAplicaDescontoDePrazoEPromo() {
         Bilhete bilhete = agencia.gerarBilhete(cliente, doisVoos, true);
         assertTrue(bilhete instanceof BilhetePromo);
-        assertEquals(800.0 * 0.92 * 0.8, bilhete.calcularPrecoVenda(), 0.001);
+        assertEquals(420.0 * 0.92 * 0.8, bilhete.calcularPrecoVenda(), 0.001);
     }
 
     @Test
@@ -51,9 +51,40 @@ public class AgenciaTest {
     }
 
     @Test
+    void parametrosInvalidosNaoGeramBilhete() {
+        assertNull(agencia.gerarBilhete(null, doisVoos));
+        assertNull(agencia.gerarBilhete(cliente, null));
+        assertNull(agencia.gerarBilhete(cliente, List.of()));
+    }
+
+    @Test
     void vendaRegistraPrecoComPrazoNoHistorico() {
         Bilhete bilhete = agencia.gerarBilhete(cliente, doisVoos, true);
         assertTrue(agencia.venderBilhete(bilhete));
-        assertEquals(800.0 * 0.92 * 0.8, cliente.calcularTotalGasto(), 0.001);
+        assertEquals(420.0 * 0.92 * 0.8, cliente.calcularTotalGasto(), 0.001);
+    }
+
+    @Test
+    void vendaReservaUmaVagaEmCadaVoo() {
+        Bilhete bilhete = agencia.gerarBilhete(cliente, doisVoos);
+        assertTrue(agencia.venderBilhete(bilhete));
+        for (Voo voo : doisVoos) {
+            assertEquals(1, voo.getPassageirosVendidos());
+        }
+    }
+
+    @Test
+    void mesmoBilheteNaoPodeSerVendidoDuasVezes() {
+        Bilhete bilhete = agencia.gerarBilhete(cliente, doisVoos);
+        assertTrue(agencia.venderBilhete(bilhete));
+        assertFalse(agencia.venderBilhete(bilhete));
+        assertEquals(1, cliente.getHistorico().size());
+        assertEquals(1, doisVoos.get(0).getPassageirosVendidos());
+    }
+
+    @Test
+    void bilheteNuloOuVazioNaoEVendido() {
+        assertFalse(agencia.venderBilhete(null));
+        assertFalse(agencia.venderBilhete(new BilheteRegular(cliente)));
     }
 }
