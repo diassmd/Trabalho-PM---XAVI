@@ -88,9 +88,9 @@ public class Voo {
 
     @Override
     public String toString() {
-        return "Voo: " + getCodigo() 
-                + " | Data: " + data 
-                + " | Preco: R$ " + precoBase 
+        return "Voo: " + getCodigo()
+                + " | Data: " + data
+                + " | Preco: R$ " + precoBase
                 + " | Vagas restantes: " + vagasRestantes();
     }
 }

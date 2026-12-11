@@ -122,10 +122,10 @@ public class App {
         }
 
         System.out.print("Escolha a cidade de origem: ");
-        int origem = Integer.parseInt(leitor.nextLine().trim());
+        int origem = Integer.parseInt(leitor.nextLine());
 
         System.out.print("Escolha a cidade de destino: ");
-        int destino = Integer.parseInt(leitor.nextLine().trim());
+        int destino = Integer.parseInt(leitor.nextLine());
 
         if (origem < 1 || origem > cidades.size()
                 || destino < 1 || destino > cidades.size()) {
@@ -165,28 +165,6 @@ public class App {
         if (!encontrado) {
             System.out.println("Nenhum voo disponível para os critérios informados.");
         }
-    }
-
-    private Cliente escolherCliente() {
-        if (clientes.isEmpty()) {
-            System.out.println("Nenhum cliente cadastrado. Cadastre um cliente primeiro.");
-            return null;
-        }
-
-        System.out.println("\nClientes cadastrados:");
-        for (int i = 0; i < clientes.size(); i++) {
-            Cliente c = clientes.get(i);
-            System.out.println((i + 1) + ". " + c.getNome() + " " + c.getSobrenome()
-                    + " (registro: " + c.getNumeroRegistro() + ")");
-        }
-
-        System.out.print("Escolha o número do cliente: ");
-        int opcao = Integer.parseInt(leitor.nextLine().trim());
-        if (opcao < 1 || opcao > clientes.size()) {
-            System.out.println("Opção inválida. Escolha um número entre 1 e " + clientes.size() + ".");
-            return null;
-        }
-        return clientes.get(opcao - 1);
     }
 
     void criarBilhete() {
@@ -340,6 +318,63 @@ void gerarBilhetesAleatorios() {
     }
 
     public static void main(String[] args) {
-        new App().executar();
+        App app = new App();
+        int opcao = 0;
+
+        do {
+            try {
+                opcao = app.MostrarMenu();
+
+                switch (opcao) {
+                    case 1:
+                        app.cadastrarCliente();
+                        break;
+
+                    case 2:
+                        app.gerarRotas();
+                        break;
+
+                    case 4:
+                        app.cadastrarVoos();
+                        break;
+
+                    case 5:
+                        app.procurarVoos();
+                        break;
+
+                    case 6:
+                        app.criarBilhete();
+                        break;
+
+                    case 7:
+                        app.comprarBilhete();
+                        break;
+
+                    case 8:
+                        System.out.println("Encerrando o sistema...");
+                        break;
+
+                    default:
+                        System.out.println("Opção inválida.");
+                        break;
+                }
+
+            } catch (Exception e) {
+                System.out.println("Erro: " + e.getMessage());
+
+                if (!leitor.hasNextLine()) {
+                    break;
+                }
+
+                if (e instanceof java.util.InputMismatchException) {
+                    leitor.nextLine();
+                }
+            }
+
+            System.out.println();
+
+        } while (opcao != 8);
+
+        leitor.close();
     }
 }
