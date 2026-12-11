@@ -1,14 +1,31 @@
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 
-public class Bilhete {
+public abstract class Bilhete {
 
-    private Cliente cliente;
-    private List<Voo> voos;
+    private final Cliente cliente;
+    private final List<Voo> voos;
+    private final LocalDate dataCompra;
 
-    public Bilhete(Cliente cliente) {
+    protected Bilhete(Cliente cliente) {
+        this(cliente, LocalDate.now());
+    }
+
+    protected Bilhete(Cliente cliente, LocalDate dataCompra) {
         this.cliente = cliente;
         this.voos = new ArrayList<>();
+        this.dataCompra = dataCompra;
+    }
+
+    protected abstract int limiteDeVoos();
+
+    public abstract double calcularPrecoVenda();
+
+
+    public LocalDate getDataCompra() {
+        return dataCompra;
     }
 
     public Cliente getCliente() {
@@ -20,17 +37,15 @@ public class Bilhete {
     }
 
     public boolean adicionarVoo(Voo voo) {
-        if (voo == null) {
+        if (voo == null || voos.size() >= limiteDeVoos()) {
             return false;
         }
 
-        // Se o bilhete está vazio, o primeiro voo é sempre aceito.
         if (voos.isEmpty()) {
             voos.add(voo);
             return true;
         }
 
-        // Validação de conexão com o último voo já cadastrado.
         Voo ultimoVoo = voos.get(voos.size() - 1);
 
         boolean conexaoValida = ultimoVoo.getDestino().equals(voo.getOrigem());
@@ -60,17 +75,34 @@ public class Bilhete {
         return voos.get(voos.size() - 1).getDestino();
     }
 
-    public double calcularPrecoVenda() {
+    protected double calcularPrecoComPrazo() {
         double total = 0.0;
         for (Voo voo : voos) {
             total += voo.getPrecoBase();
         }
-        return total;
+        return total * fatorPrazo();
+    }
+
+    private double fatorPrazo() {
+        if (voos.isEmpty()) {
+            return 1.0;
+        }
+        long dias = ChronoUnit.DAYS.between(dataCompra, voos.get(0).getData());
+        if (dias >= 120) {
+            return 0.92;
+        }
+        if (dias >= 90) {
+            return 0.95;
+        }
+        if (dias < 7) {
+            return 1.10;
+        }
+        return 1.0;
     }
 
     @Override
     public String toString() {
-        return "Bilhete: " + getOrigem().getNome() + " -> " + getDestino().getNome()
+        return getClass().getSimpleName() + ": " + getOrigem().getNome() + " -> " + getDestino().getNome()
                 + " | Voos: " + voos.size()
                 + " | Valor total: R$ " + calcularPrecoVenda();
     }

@@ -3,11 +3,19 @@ import java.util.List;
 public class Agencia {
 
     public Bilhete gerarBilhete(Cliente cliente, List<Voo> voos) {
-        if (cliente == null || voos == null || voos.isEmpty()) {
+        return gerarBilhete(cliente, voos, BilheteRegular::new);
+    }
+
+    public Bilhete gerarBilhete(Cliente cliente, List<Voo> voos, boolean promo) {
+        return gerarBilhete(cliente, voos, promo ? BilhetePromo::new : BilheteRegular::new);
+    }
+
+    public Bilhete gerarBilhete(Cliente cliente, List<Voo> voos, FabricaBilhete fabrica) {
+        if (cliente == null || voos == null || voos.isEmpty() || fabrica == null) {
             return null;
         }
 
-        Bilhete bilhete = new Bilhete(cliente);
+        Bilhete bilhete = fabrica.criar(cliente);
 
         for (Voo voo : voos) {
             if (!bilhete.adicionarVoo(voo)) {
