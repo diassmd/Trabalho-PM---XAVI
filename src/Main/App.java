@@ -26,6 +26,7 @@ public class App {
         System.out.println("5. Criar bilhete");
         System.out.println("6. Comprar bilhete");
         System.out.println("7. Sair");
+        System.out.println("8. Gerar bilhetes aleatorios");
         System.out.print("Selecione uma opção: ");
         return Integer.parseInt(leitor.nextLine().trim());
     }
@@ -300,7 +301,15 @@ public class App {
             System.out.println("Não foi possível concluir a compra: algum voo do bilhete está sem vagas.");
         }
     }
+void gerarBilhetesAleatorios() {
 
+    GeradorBilhetes gerador = new GeradorBilhetes();
+
+    bilhetesCriados.addAll(
+            gerador.gerarBilhetes(clientes, voos));
+
+    System.out.println("1000 bilhetes gerados com sucesso!");
+}
     public void executar() {
         int opcao = 0;
         while (opcao != 7) {
@@ -314,6 +323,7 @@ public class App {
                     case 5: criarBilhete(); break;
                     case 6: comprarBilhete(); break;
                     case 7: System.out.println("Encerrando o sistema. Até logo!"); break;
+                    case 8: gerarBilhetesAleatorios();  break;
                     default: System.out.println("Opção inválida.");
                 }
             } catch (NumberFormatException e) {
